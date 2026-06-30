@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Жер шарына саяхат - Интерактивті географиялық ойын</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Optimized for Kazakh Cyrillic Support) -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Nunito', 'Montserrat', sans-serif;
+            background-image: linear-gradient(rgba(8, 12, 24, 0.92), rgba(12, 18, 36, 0.97)), url('https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .header-font {
+            font-family: 'Montserrat', sans-serif;
+        }
+        /* Glassmorphism containers */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1.5px solid rgba(20, 184, 166, 0.2);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        }
+        .glass-input {
+            background: rgba(5, 8, 18, 0.8);
+            border: 1.5px solid rgba(20, 184, 166, 0.3);
+            transition: all 0.3s ease;
+        }
+        .glass-input:focus {
+            border-color: #2dd4bf;
+            box-shadow: 0 0 15px rgba(45, 212, 191, 0.3);
+        }
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(20, 184, 166, 0.4);
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(20, 184, 166, 0.6);
+        }
+        /* Shake animation for wrong answers */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        /* Pulse border effect */
+        .active-pulse {
+            box-shadow: 0 0 15px rgba(20, 184, 166, 0.5);
+            animation: pulse-border 2s infinite;
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(20, 184, 166, 0.3); }
+            50% { border-color: rgba(20, 184, 166, 0.8); }
+        }
+    </style>
+</head>
+<body class="text-white relative min-h-screen flex flex-col justify-between overflow-y-auto">
+
+    <!-- Background Compass Decor -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute top-10 right-10 opacity-10 text-9xl transform rotate-12 select-none">🧭</div>
+        <div class="absolute bottom-10 left-10 opacity-10 text-9xl transform -rotate-12 select-none">🗺️</div>
+    </div>
+
+    <!-- MAIN WRAPPER CONTAINER -->
+    <div class="container mx-auto max-w-4xl px-4 py-6 flex flex-col min-h-screen justify-between relative z-10">
+        
+        <!-- Header Section -->
+        <header class="text-center mb-6">
+            <div class="inline-flex items-center gap-3 bg-slate-950/80 border-2 border-emerald-500/40 px-6 py-3 rounded-2xl shadow-2xl backdrop-blur-md">
+                <span class="text-3xl animate-bounce">🌍</span>
+                <h1 class="text-2xl md:text-3xl font-black header-font bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent tracking-wide">
+                    ГЕОГРАФИЯЛЫҚ СЫНЫП ОЙЫНЫ
+                </h1>
+                <span class="text-3xl animate-pulse">🧭</span>
+            </div>
+            <p class="text-sm text-teal-300 mt-2 font-semibold">Елтану: Мемлекеттердің астаналары мен валюталары</p>
+        </header>
+
+        <!-- MAIN INTERACTIVE SCREENS -->
+        <main class="flex-grow flex items-center justify-center my-2">
+
+            <!-- 1. WELCOME & CONFIGURATION SCREEN -->
+            <div id="screen-welcome" class="w-full glass-card rounded-3xl p-6 md:p-8 transition-all duration-300">
+                <div class="text-center mb-6">
+                    <h2 class="text-3xl md:text-4xl font-black header-font text-emerald-400 mb-2">Ойынға қош келдіңіздер!</h2>
+                    <p class="text-slate-300 text-sm md:text-base font-medium">Мемлекеттердің астаналары мен валюталарын сәйкестендіріп, біліміңізді сынаңыз!</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6 my-6">
+                    <!-- Left Column: Add and list pupils -->
+                    <div class="bg-slate-950/50 p-4 rounded-2xl border border-teal-500/20 backdrop-blur-sm">
+                        <h3 class="font-bold text-emerald-300 mb-3 flex items-center justify-between">
+                            <span class="flex items-center gap-1.5 header-font">👥 Оқушылар тізімі</span>
+                            <span id="pupils-count" class="text-xs bg-teal-500/20 text-teal-200 px-2.5 py-1 rounded-full border border-teal-500/20">0 оқушы</span>
+                        </h3>
+                        
+                        <!-- Form to add student -->
+                        <div class="flex gap-2 mb-3">
+                            <input id="new-pupil-name" type="text" placeholder="Оқушының аты-жөні..." 
+                                class="flex-1 glass-input rounded-xl px-3 py-2 text-sm focus:outline-none text-white placeholder-slate-500">
+                            <button onclick="addPupil()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-4 py-2 rounded-xl text-sm flex items-center gap-1 shadow-lg shadow-emerald-500/20 transition-all">
+                                ➕ Қосу
+                            </button>
+                        </div>
+
+                        <!-- Quick List display -->
+                        <div id="pupils-list-container" class="max-h-48 overflow-y-auto space-y-1.5 pr-1 text-sm custom-scrollbar">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Select and play -->
+                    <div class="bg-slate-950/50 p-4 rounded-2xl border border-teal-500/20 backdrop-blur-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-cyan-300 mb-3 flex items-center gap-1.5 header-font">🎮 Ойынға кіру</h3>
+                            <label class="block text-xs text-slate-400 mb-1.5 font-bold">Тізімнен өз аты-жөніңізді таңдаңыз:</label>
+                            <select id="select-active-pupil" class="w-full glass-input rounded-xl px-3 py-2.5 text-sm focus:outline-none text-white mb-4">
+                                <option value="" disabled selected>-- Аты-жөніңізді таңдаңыз --</option>
+                                <!-- Populated dynamically -->
+                            </select>
+
+                            <div class="bg-teal-950/30 border border-teal-500/20 rounded-xl p-3 text-xs text-slate-300 space-y-1.5">
+                                <p class="font-bold text-teal-300 header-font">Ойын ережесі:</p>
+                                <p>• Әр оқушыға кезегімен астаналар мен валюталарға арналған <strong class="text-teal-300">7 сұрақ</strong> беріледі.</p>
+                                <p>• Барлық оқушы бірдей сұрақтар жинағына жауап береді.</p>
+                                <p>• Жауап беруге <strong class="text-rose-400">30 секунд</strong> уақыт беріледі.</p>
+                                <p>• Жалпы қорытынды нәтижені барлығы ойнап болған соң мұғалім ашады!</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <button onclick="startGame()" class="w-full py-3 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:opacity-95 text-slate-950 font-black text-lg rounded-xl shadow-lg shadow-teal-500/25 transform active:scale-[0.98] transition flex items-center justify-center gap-2 header-font">
+                                Ойынды бастау 🚀
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Session controls & Teacher portal trigger -->
+                <div class="mt-4 border-t border-teal-500/10 pt-4 flex flex-wrap gap-3 items-center justify-between text-xs">
+                    <button onclick="openTeacherLoginModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-teal-500/30 text-teal-300 rounded-lg font-bold transition flex items-center gap-1.5">
+                        🔑 Мұғалім режимі (Нәтижелер)
+                    </button>
+                    <button onclick="regenerateSessionQuestions()" class="text-teal-400 hover:text-teal-300 transition underline font-bold flex items-center gap-1">
+                        🔄 Жаңа 7 сұрақ жинағын жасау
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. GAMEPLAY SCREEN -->
+            <div id="screen-gameplay" class="hidden w-full glass-card rounded-3xl p-6 md:p-8 relative overflow-hidden">
+                
+                <!-- Gameplay Header Info -->
+                <div class="flex justify-between items-center border-b border-teal-500/20 pb-4 mb-4 relative z-10">
+                    <div>
+                        <span class="text-xs text-slate-400 uppercase tracking-wider font-bold">Ойыншы</span>
+                        <h3 id="gameplay-pupil-name" class="text-lg md:text-xl font-bold text-teal-300">Оқушы</h3>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400 uppercase tracking-wider font-bold">Сұрақ саны</span>
+                        <div id="gameplay-question-index" class="text-lg md:text-xl font-black text-cyan-300 header-font">1 / 7</div>
+                    </div>
+                </div>
+
+                <!-- Timer Bar -->
+                <div class="mb-6 relative z-10">
+                    <div class="flex justify-between items-center text-xs mb-1.5">
+                        <span class="text-slate-400 flex items-center gap-1 font-bold">
+                            ⏱️ Қалған уақыт:
+                        </span>
+                        <span id="timer-text" class="font-black text-lg text-teal-400">30 сек</span>
+                    </div>
+                    <div class="w-full bg-slate-950 rounded-full h-3 overflow-hidden p-0.5 border border-teal-950">
+                        <div id="timer-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- TEST QUESTION BOARD -->
+                <div id="test-question-board" class="space-y-6">
+                    <div id="question-card" class="bg-slate-950/60 border border-teal-500/20 p-6 rounded-2xl relative z-10 shadow-inner">
+                        <div class="flex justify-between items-start mb-3">
+                            <span id="question-category" class="bg-teal-500/10 text-teal-300 border border-teal-500/20 text-xs px-2.5 py-1 rounded-full uppercase tracking-widest font-bold header-font">
+                                Категория
+                            </span>
+                            <span id="country-icon" class="text-4xl filter drop-shadow">🏛️</span>
+                        </div>
+                        
+                        <h2 id="question-text" class="text-xl md:text-2xl font-bold text-slate-100 leading-relaxed mb-1">
+                            Сұрақ мәтіні...
+                        </h2>
+                        <p class="text-xs text-slate-400 font-semibold">Сұрақ бойынша тиісті дұрыс жауапты төмендегі батырмалардан таңдаңыз.</p>
+                    </div>
+
+                    <div id="answers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
+                        <!-- Dynamic Options loaded here -->
+                    </div>
+                </div>
+
+                <!-- MATCHING TASK BOARD -->
+                <div id="matching-task-board" class="hidden space-y-4">
+                    <div class="bg-slate-950/60 border border-teal-500/20 p-5 rounded-2xl relative z-10">
+                        <h3 class="text-lg font-bold text-emerald-300 header-font">🔗 Сәйкестендіру тапсырмасы</h3>
+                        <p class="text-xs text-slate-400 font-medium">Сол жақтағы мемлекеттерді басып, оң жақтағы тиісті астананы немесе валютаны басып жұптаңыз!</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 relative z-10">
+                        <!-- Left column (Countries) -->
+                        <div id="matching-left-col" class="space-y-2.5">
+                            <!-- Injected by JS -->
+                        </div>
+                        <!-- Right column (Shuffled Capitals / Currencies) -->
+                        <div id="matching-right-col" class="space-y-2.5">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-between items-center pt-3 border-t border-teal-500/10">
+                        <span id="matching-status" class="text-xs text-slate-400 font-bold">Жұптар саны: 0 / 3</span>
+                        <button id="matching-next-btn" disabled onclick="goToNextQuestion()" class="px-5 py-2.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold rounded-xl transition opacity-50 cursor-not-allowed">
+                            Жалғастыру ➡️
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FEEDBACK OVERLAY -->
+                <div id="feedback-overlay" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center text-center p-6">
+                    <div id="feedback-icon" class="text-6xl mb-4">🎉</div>
+                    <h3 id="feedback-title" class="text-3xl font-black mb-1 header-font">Керемет, Дұрыс!</h3>
+                    <p id="feedback-desc" class="text-sm text-slate-300 max-w-sm mb-6">Жауап дұрыс таңдалды!</p>
+                    <button onclick="goToNextQuestion()" class="px-8 py-3 bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black rounded-xl hover:shadow-lg hover:shadow-emerald-500/20 transform active:scale-95 transition header-font">
+                        Келесі сұраққа өту ➡️
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. STUDENT FINISHED SCREEN -->
+            <div id="screen-student-finished" class="hidden w-full glass-card rounded-3xl p-6 md:p-8 text-center">
+                <div class="max-w-md mx-auto space-y-6 py-8">
+                    <div class="text-6xl animate-bounce">🚀</div>
+                    <h2 class="text-3xl font-black header-font text-emerald-400">Ойынды аяқтадыңыз!</h2>
+                    
+                    <div class="bg-slate-950/60 border border-teal-500/25 p-5 rounded-2xl text-left space-y-3">
+                        <p class="text-sm text-slate-300">Сіздің нәтижелеріңіз сақталды:</p>
+                        <ul class="text-xs space-y-2 text-slate-400 font-bold">
+                            <li>• Ойыншы: <strong id="student-finish-name" class="text-teal-300">Оқушы</strong></li>
+                            <li>• Дұрыс жауап: <strong id="student-finish-score" class="text-emerald-400">0 / 7</strong></li>
+                            <li>• Жалпы уақыт: <strong id="student-finish-time" class="text-cyan-400">0 секунд</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="p-4 bg-teal-950/30 border border-teal-500/20 rounded-xl">
+                        <p class="text-xs text-teal-300 font-bold">💡 Ескерту: Басқа оқушылар да ойынды толық аяқтаған соң, мұғалім "Мұғалім кабинеті" арқылы нәтижелерді жариялап, жеңімпаздарды анықтайды.</p>
+                    </div>
+
+                    <button onclick="showSetupScreen()" class="px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black rounded-xl hover:opacity-90 transition transform active:scale-95 header-font">
+                        🏠 Басты бетке қайту
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. TEACHER LEADERBOARD SCREEN (REVEALED ONLY AFTER PASSWORD) -->
+            <div id="screen-results" class="hidden w-full glass-card rounded-3xl p-6 md:p-8">
+                <div class="flex justify-between items-center border-b border-teal-500/20 pb-4 mb-6">
+                    <h3 class="text-lg font-black text-teal-300 flex items-center gap-1.5 header-font">
+                        🔑 МҰҒАЛІМ КАБИНЕТІ (НӘТИЖЕЛЕР ТАҚТАСЫ)
+                    </h3>
+                    <button onclick="showSetupScreen()" class="px-4 py-2 bg-slate-900 border border-teal-500/20 hover:bg-slate-800 text-xs text-teal-300 rounded-lg font-bold transition">
+                        🚪 Шығу
+                    </button>
+                </div>
+
+                <!-- Current student results card -->
+                <div class="bg-slate-950/50 p-5 rounded-2xl border border-teal-500/20 text-center mb-8 relative overflow-hidden">
+                    <h3 class="text-lg font-black header-font text-emerald-300 mb-2 flex items-center justify-center gap-1.5">
+                        🏆 ЖҮЛДЕГЕРЛЕР ТҰҒЫРЫ (ҮЗДІК 3 ЖЕҢІМПАЗ)
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-6 font-bold">Дұрыс жауап саны және ең жылдам уақыт бойынша автоматты анықталған жеңімпаздар.</p>
+                    
+                    <!-- Podium style for Top 3 -->
+                    <div class="flex items-end justify-center gap-2 md:gap-4 mb-6 mt-8 pt-8">
+                        <!-- 2nd Place -->
+                        <div id="podium-second" class="flex flex-col items-center w-24 md:w-32 transition-all duration-500">
+                            <div class="text-center mb-1">
+                                <p id="p2-name" class="font-bold text-xs md:text-sm text-slate-300 truncate w-20 md:w-28">Оқушы 2</p>
+                                <p id="p2-score" class="text-[10px] text-teal-400 font-bold">0 дұрыс / 0с</p>
+                            </div>
+                            <div class="w-full bg-slate-800/60 border-t border-teal-500/35 rounded-t-xl h-16 flex flex-col items-center justify-center relative shadow-lg">
+                                <span class="text-2xl md:text-3xl font-black text-slate-400">2</span>
+                                <span class="absolute -top-6 text-xl">🥈</span>
+                            </div>
+                        </div>
+
+                        <!-- 1st Place (Center) -->
+                        <div id="podium-first" class="flex flex-col items-center w-28 md:w-36 transition-all duration-500">
+                            <div class="text-center mb-1">
+                                <p id="p1-name" class="font-extrabold text-xs md:text-sm text-amber-300 truncate w-24 md:w-32">Оқушы 1</p>
+                                <p id="p1-score" class="text-[11px] text-emerald-300 font-black">0 дұрыс / 0с</p>
+                            </div>
+                            <div class="w-full bg-gradient-to-t from-slate-950 to-teal-950/40 border-t-2 border-emerald-400 rounded-t-xl h-24 flex flex-col items-center justify-center relative shadow-xl">
+                                <span class="text-3xl md:text-4xl font-black text-emerald-400">1</span>
+                                <span class="absolute -top-7 text-2xl animate-bounce">👑</span>
+                            </div>
+                        </div>
+
+                        <!-- 3rd Place -->
+                        <div id="podium-third" class="flex flex-col items-center w-20 md:w-28 transition-all duration-500">
+                            <div class="text-center mb-1">
+                                <p id="p3-name" class="font-bold text-xs md:text-sm text-slate-400 truncate w-16 md:w-24">Оқушы 3</p>
+                                <p id="p3-score" class="text-[10px] text-teal-400 font-bold">0 дұрыс / 0с</p>
+                            </div>
+                            <div class="w-full bg-slate-900/40 border-t border-amber-600/35 rounded-t-xl h-12 flex flex-col items-center justify-center relative shadow-lg">
+                                <span class="text-xl md:text-2xl font-black text-amber-600">3</span>
+                                <span class="absolute -top-6 text-xl">🥉</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Complete Leaderboard Table -->
+                <div class="space-y-4">
+                    <h4 class="font-bold text-sm text-teal-300 header-font">Сынып нәтижелерінің толық кестесі:</h4>
+                    <div class="overflow-x-auto border border-teal-500/20 rounded-xl bg-slate-950">
+                        <table class="w-full text-left border-collapse text-xs md:text-sm">
+                            <thead>
+                                <tr class="border-b border-teal-500/25 text-teal-300 uppercase tracking-widest text-[10px] bg-slate-900/80 font-bold">
+                                    <th class="py-2 px-4">Орын</th>
+                                    <th class="py-2 px-4">Аты-жөні</th>
+                                    <th class="py-2 px-4 text-center">Ұпайы (Дұрыс)</th>
+                                    <th class="py-2 px-4 text-center">Жалпы уақыты</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-table-rows" class="divide-y divide-teal-500/10">
+                                <!-- Dynamic JS Integration -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-4 flex justify-between items-center">
+                        <button onclick="clearLeaderboard()" class="text-xs text-rose-400 hover:text-rose-300 underline font-bold transition">
+                            🚫 Барлық нәтижелерді тазалау
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- SYSTEM MODALS & NOTIFICATIONS -->
+        <!-- 1. Teacher PIN Authentication modal -->
+        <div id="teacher-login-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div class="bg-slate-900 border-2 border-teal-500/30 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative">
+                <button onclick="closeTeacherLoginModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition font-black">✕</button>
+                <h3 class="text-xl font-black header-font text-teal-300 mb-2">Мұғалім авторизациясы</h3>
+                <p class="text-xs text-slate-400 mb-4 font-bold">Нәтижелерді көру үшін құпия сөзді енгізіңіз. <br><span class="text-emerald-400 font-bold">(Әдепкі құпия сөз: 1234)</span></p>
+                
+                <input id="teacher-pin" type="password" placeholder="Құпия сөз" 
+                    class="w-full bg-slate-950 border border-teal-500/30 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-teal-400 mb-4 text-center tracking-widest font-black">
+                
+                <p id="teacher-login-error" class="text-rose-400 text-xs hidden mb-3 text-center font-bold">Құпия сөз қате! Қайтадан байқап көріңіз.</p>
+
+                <button onclick="authenticateTeacher()" class="w-full py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold rounded-xl text-sm transition shadow-lg shadow-teal-500/10">
+                    Кіру 🔑
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. Interactive Alert Modal -->
+        <div id="system-alert" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div class="bg-slate-900 border-2 border-teal-500/40 rounded-2xl p-6 w-full max-w-sm shadow-2xl text-center">
+                <div id="alert-icon" class="text-4xl mb-3">🔔</div>
+                <h4 id="alert-title" class="text-lg font-black text-slate-100 mb-2">Ескерту</h4>
+                <p id="alert-msg" class="text-xs text-slate-300 mb-4 leading-relaxed font-semibold">Хабарлама мәтіні...</p>
+                <button onclick="closeSystemAlert()" class="px-5 py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold rounded-xl text-xs transition shadow-md w-full">
+                    Түсінікті
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer Section -->
+        <footer class="text-center text-xs text-slate-500 pt-4 border-t border-teal-500/10">
+            <p>🌍 Елтану Интеллектуалды Ойыны © 2026. Оқушылардың білімін дамытуға бағытталған.</p>
+        </footer>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC & DATABASE -->
+    <script>
+        // Sound Engine using Web Audio API to prevent external audio dependency
+        const SoundEngine = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playCorrect() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, now); // D5
+                osc.frequency.setValueAtTime(880, now + 0.1); // A5
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            },
+            playIncorrect() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(130, now);
+                osc.frequency.setValueAtTime(100, now + 0.15);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            },
+            playTimerTick() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(900, now);
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            },
+            playVictory() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    gain.gain.setValueAtTime(0.08, now + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.1);
+                    osc.stop(now + idx * 0.1 + 0.35);
+                });
+            }
+        };
+
+        // Accurate geographic database
+        const countriesDb = [
+            { name: "Қазақстан", capital: "Астана", currency: "Теңге" },
+            { name: "Түркия", capital: "Анкара", currency: "Түрік лирасы" },
+            { name: "Ұлыбритания", capital: "Лондон", currency: "Фунт стерлинг" },
+            { name: "АҚШ", capital: "Вашингтон", currency: "АҚШ доллары" },
+            { name: "Жапония", capital: "Токио", currency: "Иена" },
+            { name: "Франция", capital: "Париж", currency: "Еуро" },
+            { name: "Германия", capital: "Берлин", currency: "Еуро" },
+            { name: "Қытай", capital: "Бейжің", currency: "Юань" },
+            { name: "Италия", capital: "Рим", currency: "Еуро" },
+            { name: "Бразилия", capital: "Бразилиа", currency: "Реал" },
+            { name: "Египет", capital: "Каир", currency: "Египет фунты" },
+            { name: "Канада", capital: "Оттава", currency: "Канада доллары" },
+            { name: "Австралия", capital: "Канберра", currency: "Австралия доллары" },
+            { name: "Оңтүстік Корея", capital: "Сеул", currency: "Вона" },
+            { name: "Испания", capital: "Мадрид", currency: "Еуро" },
+            { name: "Үндістан", capital: "Нью-Дели", currency: "Рупия" },
+            { name: "Сауд Арабиясы", capital: "Эр-Рияд", currency: "Риал" },
+            { name: "Швейцария", capital: "Берн", currency: "Швейцария франкі" },
+            { name: "Мексика", capital: "Мехико", currency: "Мексика песосы" },
+            { name: "Өзбекстан", capital: "Ташкент", currency: "Өзбек сумы" },
+            { name: "Қырғызстан", capital: "Бішкек", currency: "Сом" }
+        ];
+
+        // Default Pupil list
+        const defaultPupils = [
+            "Аружан Сәбитова",
+            "Әлихан Қанатұлы",
+            "Ерасыл Серіков",
+            "Мадина Әлиева",
+            "Нұрасыл Аманжол"
+        ];
+
+        // App variables
+        let pupils = [];
+        let leaderboard = [];
+        let currentSessionQuestions = []; 
+        let currentPupil = "";
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let totalTimeUsed = 0;
+        let timerSeconds = 30;
+        let timerInterval = null;
+
+        // Matching State variables
+        let matchingPairs = [];
+        let selectedLeft = null;
+        let selectedRight = null;
+        let matchedCount = 0;
+
+        window.onload = function() {
+            loadLocalData();
+            if (pupils.length === 0) {
+                pupils = [...defaultPupils];
+                saveLocalData();
+            }
+            if (currentSessionQuestions.length === 0) {
+                regenerateSessionQuestions();
+            } else {
+                renderPupilsList();
+            }
+            showSetupScreen();
+        };
+
+        function loadLocalData() {
+            try {
+                const p = localStorage.getItem('geo_game_pupils');
+                if (p) pupils = JSON.parse(p);
+                
+                const l = localStorage.getItem('geo_game_leaderboard');
+                if (l) leaderboard = JSON.parse(l);
+                
+                const s = localStorage.getItem('geo_game_session_q');
+                if (s) currentSessionQuestions = JSON.parse(s);
+            } catch (e) {
+                console.error("Local storage load failed", e);
+            }
+        }
+
+        function saveLocalData() {
+            try {
+                localStorage.setItem('geo_game_pupils', JSON.stringify(pupils));
+                localStorage.setItem('geo_game_leaderboard', JSON.stringify(leaderboard));
+                localStorage.setItem('geo_game_session_q', JSON.stringify(currentSessionQuestions));
+            } catch (e) {
+                console.error("Local storage save failed", e);
+            }
+        }
+
+        // CUSTOM ALERT REPLACEMENT
+        function showSystemAlert(title, message, icon = "🔔") {
+            document.getElementById('alert-icon').textContent = icon;
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-msg').textContent = message;
+            document.getElementById('system-alert').classList.remove('hidden');
+        }
+
+        function closeSystemAlert() {
+            document.getElementById('system-alert').classList.add('hidden');
+        }
+
+        function addPupil() {
+            const nameInput = document.getElementById('new-pupil-name');
+            const name = nameInput.value.trim();
+            if (!name) return;
+            
+            if (pupils.includes(name)) {
+                showSystemAlert("Қателік", "Бұл оқушы тізімде бар!", "👥");
+                return;
+            }
+
+            pupils.push(name);
+            nameInput.value = "";
+            saveLocalData();
+            renderPupilsList();
+        }
+
+        function removePupil(name) {
+            pupils = pupils.filter(p => p !== name);
+            saveLocalData();
+            renderPupilsList();
+        }
+
+        function renderPupilsList() {
+            const listContainer = document.getElementById('pupils-list-container');
+            const selectActive = document.getElementById('select-active-pupil');
+            const countBadge = document.getElementById('pupils-count');
+            
+            countBadge.textContent = `${pupils.length} оқушы`;
+            
+            listContainer.innerHTML = pupils.map(p => `
+                <div class="flex items-center justify-between bg-slate-950/70 px-3 py-2 rounded-lg border border-teal-500/10 hover:border-teal-500/35 transition">
+                    <span class="truncate pr-2 font-bold text-slate-200">${p}</span>
+                    <button onclick="removePupil('${p}')" class="text-rose-400 hover:text-rose-500 font-bold transition p-1 text-xs shrink-0">
+                        ✕
+                    </button>
+                </div>
+            `).join('');
+
+            const currentSelected = selectActive.value;
+            selectActive.innerHTML = `<option value="" disabled selected>-- Аты-жөніңізді таңдаңыз --</option>` + 
+                pupils.map(p => `<option value="${p}">${p}</option>`).join('');
+            
+            if (pupils.includes(currentSelected)) {
+                selectActive.value = currentSelected;
+            }
+        }
+
+        function regenerateSessionQuestions() {
+            const shuffledDb = [...countriesDb].sort(() => 0.5 - Math.random());
+            const sessionQuestions = [];
+
+            // Q1-Q5: Multiple choice questions (Capitals & Currencies ONLY, NO FLAGS)
+            for (let i = 0; i < 5; i++) {
+                const country = shuffledDb[i];
+                const qType = i % 2; // 0: Capital, 1: Currency
+                let questionText = "";
+                let category = "";
+                let iconToShow = "";
+                let correctAnswer = "";
+                let wrongOptionsPool = [];
+
+                if (qType === 0) {
+                    category = "Мемлекет Астанасы";
+                    questionText = `<strong>${country.name}</strong> елінің ресми астанасын белгілеңіз:`;
+                    iconToShow = "🏛️";
+                    correctAnswer = country.capital;
+                    wrongOptionsPool = countriesDb.filter(c => c.capital !== country.capital).map(c => c.capital);
+                } else {
+                    category = "Ұлттық Валюта";
+                    questionText = `<strong>${country.name}</strong> мемлекетінің ұлттық валютасын таңдаңыз:`;
+                    iconToShow = "💵";
+                    correctAnswer = country.currency;
+                    wrongOptionsPool = countriesDb.filter(c => c.currency !== country.currency).map(c => c.currency);
+                }
+
+                const uniqueWrong = [...new Set(wrongOptionsPool)].sort(() => 0.5 - Math.random()).slice(0, 3);
+                const allAnswers = [...uniqueWrong, correctAnswer].sort(() => 0.5 - Math.random());
+
+                sessionQuestions.push({
+                    type: "choice",
+                    category,
+                    questionText,
+                    icon: iconToShow,
+                    correctAnswer,
+                    answers: allAnswers
+                });
+            }
+
+            // Q6 & Q7: Interactive Matching Boards (NO FLAGS, strictly Capital & Currency)
+            // Q6: Match Country to Capital
+            const q6Countries = shuffledDb.slice(5, 8);
+            sessionQuestions.push({
+                type: "matching",
+                category: "Сәйкестендіру: Астаналар",
+                pairs: q6Countries.map(c => ({ left: c.name, right: c.capital }))
+            });
+
+            // Q7: Match Country to Currency
+            const q7Countries = shuffledDb.slice(8, 11);
+            sessionQuestions.push({
+                type: "matching",
+                category: "Сәйкестендіру: Валюталар",
+                pairs: q7Countries.map(c => ({ left: c.name, right: c.currency }))
+            });
+
+            currentSessionQuestions = sessionQuestions;
+            saveLocalData();
+            
+            renderPupilsList();
+            showSystemAlert("Жаңартылды!", "Сыныпқа ортақ жаңа 7 сұрақ жинағы сәтті жасалды! Енді барлық оқушылар осы нұсқаны орындайды.", "🔄");
+        }
+
+        function showSetupScreen() {
+            document.getElementById('screen-welcome').classList.remove('hidden');
+            document.getElementById('screen-gameplay').classList.add('hidden');
+            document.getElementById('screen-student-finished').classList.add('hidden');
+            document.getElementById('screen-results').classList.add('hidden');
+            renderPupilsList();
+        }
+
+        function startGame() {
+            const selectActive = document.getElementById('select-active-pupil');
+            currentPupil = selectActive.value;
+
+            if (!currentPupil) {
+                showSystemAlert("Ескерту", "Ойынды бастау үшін алдымен өз атыңызды таңдаңыз!", "👤");
+                return;
+            }
+
+            currentQuestionIndex = 0;
+            score = 0;
+            totalTimeUsed = 0;
+
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-gameplay').classList.remove('hidden');
+            document.getElementById('screen-student-finished').classList.add('hidden');
+            document.getElementById('screen-results').classList.add('hidden');
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            document.getElementById('feedback-overlay').classList.add('hidden');
+            
+            if (currentQuestionIndex >= 7) {
+                finishTurn();
+                return;
+            }
+
+            const qData = currentSessionQuestions[currentQuestionIndex];
+            
+            document.getElementById('gameplay-pupil-name').textContent = currentPupil;
+            document.getElementById('gameplay-question-index').textContent = `${currentQuestionIndex + 1} / 7`;
+
+            if (qData.type === "choice") {
+                document.getElementById('test-question-board').classList.remove('hidden');
+                document.getElementById('matching-task-board').classList.add('hidden');
+
+                document.getElementById('question-category').textContent = qData.category;
+                document.getElementById('country-icon').textContent = qData.icon;
+                document.getElementById('question-text').innerHTML = qData.questionText;
+
+                const answersGrid = document.getElementById('answers-grid');
+                answersGrid.innerHTML = "";
+
+                qData.answers.forEach((ans, i) => {
+                    const label = ["А", "Ә", "Б", "В"][i] || "•";
+                    const btn = document.createElement('button');
+                    btn.className = "answer-option p-4 bg-slate-900/80 hover:bg-slate-800 rounded-2xl border-2 border-teal-500/10 text-left font-bold text-sm md:text-base flex items-center gap-3 transition transform hover:-translate-y-0.5 shadow-md w-full text-slate-200";
+                    btn.onclick = () => checkAnswer(ans, btn);
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center font-black text-sm shrink-0">${label}</span>
+                        <span class="truncate">${ans}</span>
+                    `;
+                    answersGrid.appendChild(btn);
+                });
+            } else if (qData.type === "matching") {
+                document.getElementById('test-question-board').classList.add('hidden');
+                document.getElementById('matching-task-board').classList.remove('hidden');
+
+                setupMatchingTask(qData);
+            }
+
+            // Timer setup
+            timerSeconds = 30;
+            updateTimerDisplay();
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                totalTimeUsed++;
+                updateTimerDisplay();
+                if (timerSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                } else if (timerSeconds <= 5) {
+                    SoundEngine.playTimerTick();
+                }
+            }, 1000);
+        }
+
+        function setupMatchingTask(qData) {
+            selectedLeft = null;
+            selectedRight = null;
+            matchedCount = 0;
+            matchingPairs = qData.pairs;
+
+            const leftCol = document.getElementById('matching-left-col');
+            const rightCol = document.getElementById('matching-right-col');
+
+            const leftData = qData.pairs.map(p => p.left);
+            const rightData = qData.pairs.map(p => p.right).sort(() => 0.5 - Math.random());
+
+            leftCol.innerHTML = leftData.map((item, idx) => `
+                <button id="match-l-${idx}" onclick="selectMatchingItem('${item}', ${idx}, 'left')" class="match-card w-full p-4 bg-slate-900 border-2 border-teal-500/10 rounded-xl text-left font-bold text-sm hover:border-teal-500/40 transition flex items-center justify-between text-slate-100">
+                    <span>${item}</span>
+                    <span class="text-xs text-slate-500">📍</span>
+                </button>
+            `).join('');
+
+            rightCol.innerHTML = rightData.map((item, idx) => `
+                <button id="match-r-${idx}" onclick="selectMatchingItem('${item}', ${idx}, 'right')" class="match-card w-full p-4 bg-slate-900 border-2 border-teal-500/10 rounded-xl text-left font-bold text-sm hover:border-teal-500/40 transition flex items-center justify-between text-slate-100">
+                    <span>${item}</span>
+                    <span class="text-xs text-slate-500">⭐</span>
+                </button>
+            `).join('');
+
+            document.getElementById('matching-status').textContent = `Жұптар саны: 0 / 3`;
+            
+            const nextBtn = document.getElementById('matching-next-btn');
+            nextBtn.disabled = true;
+            nextBtn.className = "px-5 py-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold rounded-xl transition opacity-50 cursor-not-allowed";
+        }
+
+        function selectMatchingItem(value, id, side) {
+            if (side === 'left') {
+                const btn = document.getElementById(`match-l-${id}`);
+                if (btn.classList.contains('bg-emerald-950/40')) return;
+
+                if (selectedLeft !== null) {
+                    document.getElementById(`match-l-${selectedLeft.id}`).classList.remove('border-teal-400', 'bg-teal-950/20');
+                }
+                selectedLeft = { value, id };
+                btn.classList.add('border-teal-400', 'bg-teal-950/20');
+            } else {
+                const btn = document.getElementById(`match-r-${id}`);
+                if (btn.classList.contains('bg-emerald-950/40')) return;
+
+                if (selectedRight !== null) {
+                    document.getElementById(`match-r-${selectedRight.id}`).classList.remove('border-teal-400', 'bg-teal-950/20');
+                }
+                selectedRight = { value, id };
+                btn.classList.add('border-teal-400', 'bg-teal-950/20');
+            }
+
+            if (selectedLeft && selectedRight) {
+                checkMatchingPair();
+            }
+        }
+
+        function checkMatchingPair() {
+            const expectedPair = matchingPairs.find(p => p.left === selectedLeft.value);
+            const isMatch = (expectedPair && expectedPair.right === selectedRight.value);
+
+            const leftBtn = document.getElementById(`match-l-${selectedLeft.id}`);
+            const rightBtn = document.getElementById(`match-r-${selectedRight.id}`);
+
+            if (isMatch) {
+                SoundEngine.playCorrect();
+                
+                leftBtn.className = "w-full p-4 bg-emerald-950/40 border-2 border-emerald-500 text-emerald-300 rounded-xl text-left font-bold text-sm flex items-center justify-between cursor-default";
+                leftBtn.innerHTML = `<span>${selectedLeft.value}</span> <span class="text-emerald-400">✓</span>`;
+                
+                rightBtn.className = "w-full p-4 bg-emerald-950/40 border-2 border-emerald-500 text-emerald-300 rounded-xl text-left font-bold text-sm flex items-center justify-between cursor-default";
+                rightBtn.innerHTML = `<span>${selectedRight.value}</span> <span class="text-emerald-400">✓</span>`;
+
+                matchedCount++;
+                document.getElementById('matching-status').textContent = `Жұптар саны: ${matchedCount} / 3`;
+
+                if (matchedCount === 3) {
+                    score++;
+                    clearInterval(timerInterval);
+                    const nextBtn = document.getElementById('matching-next-btn');
+                    nextBtn.disabled = false;
+                    nextBtn.className = "px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black rounded-xl transition hover:opacity-90 shadow-lg cursor-pointer transform active:scale-95";
+                }
+            } else {
+                SoundEngine.playIncorrect();
+                
+                leftBtn.classList.remove('border-teal-400', 'bg-teal-950/20');
+                rightBtn.classList.remove('border-teal-400', 'bg-teal-950/20');
+
+                leftBtn.classList.add('border-rose-500', 'bg-rose-950/30', 'animate-shake');
+                rightBtn.classList.add('border-rose-500', 'bg-rose-950/30', 'animate-shake');
+
+                setTimeout(() => {
+                    leftBtn.classList.remove('border-rose-500', 'bg-rose-950/30', 'animate-shake');
+                    rightBtn.classList.remove('border-rose-500', 'bg-rose-950/30', 'animate-shake');
+                }, 400);
+            }
+
+            selectedLeft = null;
+            selectedRight = null;
+        }
+
+        function updateTimerDisplay() {
+            const timerText = document.getElementById('timer-text');
+            const timerBar = document.getElementById('timer-bar');
+            
+            timerText.textContent = `${timerSeconds} сек`;
+            const percentage = (timerSeconds / 30) * 100;
+            timerBar.style.width = `${percentage}%`;
+
+            if (timerSeconds <= 5) {
+                timerText.className = "font-black text-lg text-rose-500 animate-pulse";
+                timerBar.className = "bg-gradient-to-r from-rose-600 to-red-500 h-full rounded-full transition-all duration-300";
+            } else if (timerSeconds <= 12) {
+                timerText.className = "font-black text-lg text-amber-400";
+                timerBar.className = "bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full transition-all duration-300";
+            } else {
+                timerText.className = "font-black text-lg text-emerald-400";
+                timerBar.className = "bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-300";
+            }
+        }
+
+        function checkAnswer(selectedAns, buttonElement) {
+            clearInterval(timerInterval);
+            const qData = currentSessionQuestions[currentQuestionIndex];
+            const isCorrect = (selectedAns === qData.correctAnswer);
+
+            if (isCorrect) {
+                score++;
+                buttonElement.classList.remove('bg-slate-900/80', 'border-teal-500/10');
+                buttonElement.classList.add('bg-emerald-500', 'border-emerald-400', 'text-slate-950');
+                SoundEngine.playCorrect();
+                showFeedback(true, "Жарайсың! Дұрыс", `Дұрыс жауап: "${selectedAns}"`);
+            } else {
+                buttonElement.classList.remove('bg-slate-900/80', 'border-teal-500/10');
+                buttonElement.classList.add('bg-rose-500', 'border-rose-400');
+                SoundEngine.playIncorrect();
+                showFeedback(false, "Өкінішке орай, қате!", `Дұрыс жауап: "${qData.correctAnswer}" еді.`);
+            }
+        }
+
+        function handleTimeout() {
+            clearInterval(timerInterval);
+            const qData = currentSessionQuestions[currentQuestionIndex];
+            SoundEngine.playIncorrect();
+            
+            if (qData.type === 'choice') {
+                showFeedback(false, "Уақыт бітті! ⏰", `Дұрыс жауабы: "${qData.correctAnswer}" еді.`);
+            } else {
+                showFeedback(false, "Уақыт бітті! ⏰", `Сәйкестендіру уақыты аяқталды.`);
+            }
+        }
+
+        function showFeedback(isSuccess, title, desc) {
+            const overlay = document.getElementById('feedback-overlay');
+            const icon = document.getElementById('feedback-icon');
+            const titleEl = document.getElementById('feedback-title');
+            const descEl = document.getElementById('feedback-desc');
+
+            icon.textContent = isSuccess ? "🎉" : "❌";
+            titleEl.textContent = title;
+            titleEl.className = `text-3xl font-black mb-1 header-font ${isSuccess ? 'text-emerald-400' : 'text-rose-400'}`;
+            descEl.textContent = desc;
+
+            overlay.classList.remove('hidden');
+        }
+
+        function goToNextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function finishTurn() {
+            clearInterval(timerInterval);
+            SoundEngine.playVictory();
+
+            const attempt = {
+                name: currentPupil,
+                correct: score,
+                timeSpent: totalTimeUsed,
+                timestamp: Date.now()
+            };
+
+            const existingIdx = leaderboard.findIndex(l => l.name === currentPupil);
+            if (existingIdx !== -1) {
+                const existing = leaderboard[existingIdx];
+                if (score > existing.correct || (score === existing.correct && totalTimeUsed < existing.timeSpent)) {
+                    leaderboard[existingIdx] = attempt;
+                }
+            } else {
+                leaderboard.push(attempt);
+            }
+
+            saveLocalData();
+
+            document.getElementById('screen-gameplay').classList.add('hidden');
+            document.getElementById('screen-student-finished').classList.remove('hidden');
+
+            document.getElementById('student-finish-name').textContent = attempt.name;
+            document.getElementById('student-finish-score').textContent = `${attempt.correct} / 7`;
+            document.getElementById('student-finish-time').textContent = `${attempt.timeSpent} секунд`;
+        }
+
+        // TEACHER AUTH & LEADERBOARD REVELATION
+        function openTeacherLoginModal() {
+            document.getElementById('teacher-pin').value = "";
+            document.getElementById('teacher-login-error').classList.add('hidden');
+            document.getElementById('teacher-login-modal').classList.remove('hidden');
+        }
+
+        function closeTeacherLoginModal() {
+            document.getElementById('teacher-login-modal').classList.add('hidden');
+        }
+
+        function authenticateTeacher() {
+            const enteredPin = document.getElementById('teacher-pin').value;
+            if (enteredPin === "1234") {
+                closeTeacherLoginModal();
+                showTeacherLeaderboard();
+            } else {
+                document.getElementById('teacher-login-error').classList.remove('hidden');
+            }
+        }
+
+        function showTeacherLeaderboard() {
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-gameplay').classList.add('hidden');
+            document.getElementById('screen-student-finished').classList.add('hidden');
+            document.getElementById('screen-results').classList.remove('hidden');
+
+            // Sort Leaderboard: 1. Max Correct Answers, 2. Min Time Spent
+            leaderboard.sort((a, b) => {
+                if (b.correct !== a.correct) {
+                    return b.correct - a.correct;
+                }
+                return a.timeSpent - b.timeSpent;
+            });
+
+            const p1 = leaderboard[0];
+            const p2 = leaderboard[1];
+            const p3 = leaderboard[2];
+
+            if (p1) {
+                document.getElementById('p1-name').textContent = p1.name;
+                document.getElementById('p1-score').textContent = `${p1.correct} дұрыс / ${p1.timeSpent}с`;
+                document.getElementById('podium-first').style.opacity = "1";
+            } else {
+                document.getElementById('p1-name').textContent = "Орын бос";
+                document.getElementById('p1-score').textContent = "нәтиже жоқ";
+                document.getElementById('podium-first').style.opacity = "0.4";
+            }
+
+            if (p2) {
+                document.getElementById('p2-name').textContent = p2.name;
+                document.getElementById('p2-score').textContent = `${p2.correct} дұрыс / ${p2.timeSpent}с`;
+                document.getElementById('podium-second').style.opacity = "1";
+            } else {
+                document.getElementById('p2-name').textContent = "Орын бос";
+                document.getElementById('p2-score').textContent = "нәтиже жоқ";
+                document.getElementById('podium-second').style.opacity = "0.4";
+            }
+
+            if (p3) {
+                document.getElementById('p3-name').textContent = p3.name;
+                document.getElementById('p3-score').textContent = `${p3.correct} дұрыс / ${p3.timeSpent}с`;
+                document.getElementById('podium-third').style.opacity = "1";
+            } else {
+                document.getElementById('p3-name').textContent = "Орын бос";
+                document.getElementById('p3-score').textContent = "нәтиже жоқ";
+                document.getElementById('podium-third').style.opacity = "0.4";
+            }
+
+            const tableRows = document.getElementById('leaderboard-table-rows');
+            tableRows.innerHTML = "";
+
+            if (leaderboard.length === 0) {
+                tableRows.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">Әлі ешқандай оқушы ойынды аяқтаған жоқ.</td></tr>`;
+            } else {
+                leaderboard.forEach((entry, index) => {
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-slate-900/40 font-bold";
+                    
+                    let medal = index + 1;
+                    if (index === 0) medal = "🥇";
+                    else if (index === 1) medal = "🥈";
+                    else if (index === 2) medal = "🥉";
+
+                    row.innerHTML = `
+                        <td class="py-3 px-4 text-slate-300">${medal}</td>
+                        <td class="py-3 px-4 truncate max-w-[150px] text-slate-200">${entry.name}</td>
+                        <td class="py-3 px-4 text-center text-emerald-400 font-black">${entry.correct} / 7</td>
+                        <td class="py-3 px-4 text-center text-slate-300">${entry.timeSpent} секунд</td>
+                    `;
+                    tableRows.appendChild(row);
+                });
+            }
+        }
+
+        function clearLeaderboard() {
+            leaderboard = [];
+            saveLocalData();
+            showTeacherLeaderboard();
+            showSystemAlert("Тазаланды", "Сынып оқушыларының барлық нәтижелері сәтті өшірілді!", "🚫");
+        }
+    </script>
+</body>
+</html>
